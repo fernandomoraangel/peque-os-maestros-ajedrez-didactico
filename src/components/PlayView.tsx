@@ -41,6 +41,7 @@ import { ChessPieceSVG } from './ChessPieceSVG';
 import { ParentChallengeSettingsModal } from './ParentChallengeSettingsModal';
 import { CloudPieceInfo, PieceIdentityCloud } from './PieceIdentityCloud';
 import { UndoChallengeModal } from './UndoChallengeModal';
+import { AIAdvice } from './AIAdvice';
 
 interface PlayViewProps {
   pieceSet: PieceSetId;
@@ -702,6 +703,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
             <p className="text-sm sm:text-base text-slate-800 leading-relaxed font-medium">
               {coachMessage}
             </p>
+
+            {/* AI Advice from OpenRouter */}
+            <div className="pt-2 border-t border-slate-100 mt-4">
+              <AIAdvice
+                position={fen}
+                moveHistory={moveHistory.map(m => m.san).join(' ')}
+                level={botLevel === 1 ? 'beginner' : botLevel === 2 ? 'intermediate' : 'advanced'}
+              />
+            </div>
           </div>
 
           {/* Progressive Algebraic Notation Invitation after playing a bit */}
