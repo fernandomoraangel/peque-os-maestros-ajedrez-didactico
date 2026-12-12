@@ -601,6 +601,144 @@ export const RealisticChessPieceSVG: React.FC<RealisticSVGProps> = ({
     );
   }
 
+  // ================= MONSTER TRUCKS (Rally Monstruo) =================
+  if (pieceSet === 'monster') {
+    const pick = (w: Record<PieceType, string>, b: Record<PieceType, string>) => (isW ? w : b)[type];
+    const paintHi = pick(
+      { p: '#FDBA74', r: '#86EFAC', n: '#67E8F9', b: '#D8B4FE', q: '#F9A8D4', k: '#FCA5A5' },
+      { p: '#C2410C', r: '#15803D', n: '#0E7490', b: '#7E22CE', q: '#BE185D', k: '#64748B' }
+    );
+    const paintMain = pick(
+      { p: '#F97316', r: '#16A34A', n: '#0891B2', b: '#9333EA', q: '#DB2777', k: '#DC2626' },
+      { p: '#7C2D12', r: '#14532D', n: '#164E63', b: '#581C87', q: '#831843', k: '#334155' }
+    );
+    const paintDark = pick(
+      { p: '#9A3412', r: '#14532D', n: '#155E75', b: '#581C87', q: '#831843', k: '#7F1D1D' },
+      { p: '#431407', r: '#052E16', n: '#083344', b: '#2E1065', q: '#500724', k: '#0F172A' }
+    );
+    const flame = isW ? '#FACC15' : '#FB923C';
+
+    const renderMonsterTruck = () => (
+      <g transform={type === 'n' ? 'rotate(-8 40 50)' : undefined}>
+        {/* Suspension struts */}
+        <path d="M23 54 L29 44 M57 54 L51 44" stroke={`url(#${uid}-steel)`} strokeWidth="3.4" strokeDasharray="2.4 1.2" />
+        {/* Giant treaded tires */}
+        {[23, 57].map((x) => (
+          <g key={x}>
+            <circle cx={x} cy="53.5" r="10.5" fill="#111827" stroke={outline} strokeWidth="1" />
+            <circle cx={x} cy="53.5" r="8.6" fill="none" stroke="#374151" strokeWidth="3" strokeDasharray="2.6 2.2" />
+            <circle cx={x} cy="53.5" r="4.2" fill={`url(#${uid}-steel)`} stroke={outline} strokeWidth="0.7" />
+            <circle cx={x} cy="53.5" r="1.4" fill={outline} />
+          </g>
+        ))}
+        {/* Raised body */}
+        <path
+          d="M11 46 L13 36 Q15 33 21 33 L59 33 Q65 33 67 36 L69 46 Q69 48 67 48 L13 48 Q11 48 11 46 Z"
+          fill={`url(#${uid}-mpaint)`}
+          stroke={outline}
+          strokeWidth="1"
+        />
+        <path d="M18 36 Q40 34 62 36" fill="none" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Side flames decal */}
+        <path d="M14 46 Q17 38 21 44 Q23 39 26 45" fill="none" stroke={flame} strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M66 46 Q63 38 59 44 Q57 39 54 45" fill="none" stroke={flame} strokeWidth="1.8" strokeLinecap="round" />
+        {/* Headlights */}
+        <ellipse cx="16.5" cy="40" rx="2.6" ry="2" fill="#FEF9C3" stroke={outline} strokeWidth="0.7" />
+        <ellipse cx="63.5" cy="40" rx="2.6" ry="2" fill="#FEF9C3" stroke={outline} strokeWidth="0.7" />
+        {/* Toothy grin grille */}
+        <path d="M29 40 Q40 47 51 40 Z" fill="#FFFDF9" stroke={outline} strokeWidth="0.9" />
+        <path d="M33.5 41.5 L33.5 43.6 M37.5 42.4 L37.5 44.8 M42.5 42.4 L42.5 44.8 M46.5 41.5 L46.5 43.6" stroke={outline} strokeWidth="0.6" />
+        {/* Cab + windshield eyes */}
+        <path d="M24 33 L29 24 L51 24 L56 33 Z" fill={`url(#${uid}-mglass)`} stroke={outline} strokeWidth="1" />
+        {/* Roof light bar */}
+        <rect x="30" y="21.6" width="20" height="2.6" rx="1.2" fill={`url(#${uid}-steel)`} stroke={outline} strokeWidth="0.6" />
+        <circle cx="34" cy="22.9" r="0.9" fill="#FEF08A" />
+        <circle cx="40" cy="22.9" r="0.9" fill="#FEF08A" />
+        <circle cx="46" cy="22.9" r="0.9" fill="#FEF08A" />
+        {renderEye(35.5, 28.8, 2.7, '#EA580C')}
+        {renderEye(44.5, 28.8, 2.7, '#EA580C')}
+      </g>
+    );
+
+    return (
+      <svg viewBox="0 0 80 80" className={`${className} select-none`} aria-hidden="true">
+        {sharedDefs}
+        <defs>
+          <linearGradient id={`${uid}-mpaint`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={paintHi} />
+            <stop offset="45%" stopColor={paintMain} />
+            <stop offset="100%" stopColor={paintDark} />
+          </linearGradient>
+          <linearGradient id={`${uid}-mglass`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="55%" stopColor="#BAE6FD" />
+            <stop offset="100%" stopColor="#475569" />
+          </linearGradient>
+        </defs>
+
+        <g filter={`url(#${uid}-shadow)`}>
+          {renderPedestal()}
+
+          {type === 'p' && (
+            <g>
+              {/* MINI MONSTRUO ESCUDERO */}
+              {renderMonsterTruck()}
+              {renderSquireCrest(13)}
+              {renderSquireAccessories()}
+            </g>
+          )}
+
+          {type === 'r' && (
+            <g>
+              {/* GRÚA MURALLA: torres de castillo a los lados */}
+              {renderCastleFlanks(8)}
+              {renderMonsterTruck()}
+            </g>
+          )}
+
+          {type === 'n' && (
+            <g>
+              {/* SALTARÍN TURBO CABALLERO: haciendo caballito */}
+              {renderMonsterTruck()}
+              <path d="M27 23 L40 15 L53 23 Z" fill={`url(#${uid}-steel)`} stroke={outline} strokeWidth="0.9" />
+              <path d="M40 16 Q32 7 23 13" fill="none" stroke={capeMain} strokeWidth="4" strokeLinecap="round" />
+              <path d="M3 30 L10 30 M2 36 L9 36 M4 42 L10 42" stroke={outline} strokeWidth="1.6" strokeLinecap="round" />
+              {renderKnightBarding()}
+            </g>
+          )}
+
+          {type === 'b' && (
+            <g>
+              {/* LLAMARADA ALFIL */}
+              {renderBishopCapeAndCrozier()}
+              {renderMonsterTruck()}
+              {renderBishopMiter(1)}
+            </g>
+          )}
+
+          {type === 'q' && (
+            <g>
+              {/* REINA TURBO */}
+              {renderQueenCapeAndScepter()}
+              {renderMonsterTruck()}
+              <path d="M30 25.5 L33 27.5 M47 27.5 L50 25.5" stroke={outline} strokeWidth="1.2" strokeLinecap="round" />
+              {renderQueenCrown(20)}
+            </g>
+          )}
+
+          {type === 'k' && (
+            <g>
+              {/* REY RUGIDO */}
+              {renderKingMantleAndScepter()}
+              {renderMonsterTruck()}
+              {renderKingCrown(8)}
+            </g>
+          )}
+        </g>
+      </svg>
+    );
+  }
+
   // ================= 3. PAW PATROL (Patrulla de Rescate) =================
   if (pieceSet === 'pawpatrol') {
     const furHi = isW ? '#FEF3C7' : '#CBD5E1';

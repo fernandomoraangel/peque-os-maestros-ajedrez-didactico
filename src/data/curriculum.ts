@@ -73,6 +73,20 @@ export const PIECE_SETS: PieceSetMeta[] = [
     },
   },
   {
+    id: 'monster',
+    name: 'Rally Monstruo',
+    category: 'Infantil',
+    description: 'Camiones monstruo de ruedas gigantes, ojos en el parabrisas y llamas en los costados, listos para saltar rampas.',
+    pieceNames: {
+      p: 'Mini Monstruo',
+      r: 'Camión Muralla',
+      n: 'Saltarín Turbo',
+      b: 'Llamarada Diagonal',
+      q: 'Reina Turbo',
+      k: 'Rey Rugido',
+    },
+  },
+  {
     id: 'pawpatrol',
     name: 'Patrulla de Rescate',
     category: 'Infantil',

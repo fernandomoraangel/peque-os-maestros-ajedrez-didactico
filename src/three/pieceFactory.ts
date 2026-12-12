@@ -36,16 +36,16 @@ function upgradeToRealisticMaterials(
   setId: PieceSetId
 ): PieceMaterials {
   const bump = getMicroBumpTexture();
-  const isGlossy = setId === 'cars' || setId === 'mario' || setId === 'modern';
+  const isGlossy = setId === 'cars' || setId === 'monster' || setId === 'mario' || setId === 'modern';
   const makePhysical = (m: THREE.MeshStandardMaterial, extraClearcoat = 0.55) => {
     const p = new THREE.MeshPhysicalMaterial({
       color: m.color.clone(),
       roughness: Math.max(0.14, m.roughness * 0.78),
-      metalness: Math.min(0.88, m.metalness + (setId === 'cars' || setId === 'modern' ? 0.16 : 0.04)),
+      metalness: Math.min(0.88, m.metalness + (setId === 'cars' || setId === 'monster' || setId === 'modern' ? 0.16 : 0.04)),
       clearcoat: isGlossy ? extraClearcoat : 0.35,
       clearcoatRoughness: isGlossy ? 0.15 : 0.32,
       bumpMap: bump,
-      bumpScale: setId === 'cars' ? 0.004 : 0.015,
+      bumpScale: setId === 'cars' || setId === 'monster' ? 0.004 : 0.015,
     });
     m.dispose();
     return p;
@@ -190,6 +190,36 @@ function createBaseMaterialPalette(
         color: isWhite ? 0x38bdf8 : 0x6366f1,
         roughness: 0.18,
         metalness: 0.4,
+      }),
+    };
+  }
+
+  if (setId === 'monster') {
+    return {
+      primary: new THREE.MeshStandardMaterial({
+        color: isWhite ? 0xf97316 : 0x334155,
+        roughness: 0.25,
+        metalness: 0.45,
+      }),
+      secondary: new THREE.MeshStandardMaterial({
+        color: isWhite ? 0xf1f5f9 : 0x64748b,
+        roughness: 0.35,
+        metalness: 0.6,
+      }),
+      accent: new THREE.MeshStandardMaterial({
+        color: isWhite ? 0xfacc15 : 0xa855f7,
+        roughness: 0.25,
+        metalness: 0.65,
+      }),
+      darkDetail: new THREE.MeshStandardMaterial({
+        color: 0x111827,
+        roughness: 0.9,
+        metalness: 0.02,
+      }),
+      foliage: new THREE.MeshStandardMaterial({
+        color: isWhite ? 0x7dd3fc : 0x6366f1,
+        roughness: 0.15,
+        metalness: 0.35,
       }),
     };
   }
@@ -1135,6 +1165,145 @@ function createCarsPiece(type: PieceType, mats: PieceMaterials): THREE.Group {
   return root;
 }
 
+function createMonsterPiece(type: PieceType, mats: PieceMaterials): THREE.Group {
+  const root = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  root.add(bodyGroup);
+
+  // Pawns are a smaller "mini monster"; everything scales with s
+  const s = type === 'p' ? 0.82 : 1;
+  const wheelR = 0.15 * s;
+  const wheelX = 0.25 * s;
+  const wheelZ = 0.18 * s;
+
+  // Giant tires (front pair animate as walking feet)
+  const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, 0.11 * s, 18);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const treadGeo = new THREE.TorusGeometry(wheelR * 0.98, 0.022 * s, 6, 18);
+  treadGeo.rotateY(Math.PI / 2);
+  const makeWheel = () => {
+    const w = new THREE.Mesh(wheelGeo, mats.darkDetail);
+    w.castShadow = true;
+    w.add(new THREE.Mesh(treadGeo, mats.darkDetail));
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.42, wheelR * 0.42, 0.115 * s, 12), mats.secondary);
+    hub.rotation.z = Math.PI / 2;
+    w.add(hub);
+    return w;
+  };
+  const leftFoot = makeWheel();
+  leftFoot.position.set(-wheelX, wheelR, wheelZ);
+  const rightFoot = makeWheel();
+  rightFoot.position.set(wheelX, wheelR, wheelZ);
+  root.add(leftFoot, rightFoot);
+  const rearL = makeWheel();
+  rearL.position.set(-wheelX, wheelR, -wheelZ);
+  const rearR = makeWheel();
+  rearR.position.set(wheelX, wheelR, -wheelZ);
+  bodyGroup.add(rearL, rearR);
+
+  root.userData.leftFoot = leftFoot;
+  root.userData.rightFoot = rightFoot;
+  root.userData.footBaseY = wheelR;
+  root.userData.footBaseZ = wheelZ;
+  root.userData.bodyGroup = bodyGroup;
+
+  const glassMat = mats.foliage || mats.secondary;
+
+  // Raised body on suspension
+  const bodyY = wheelR + 0.17 * s;
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.44 * s, 0.15 * s, 0.56 * s), mats.primary);
+  chassis.position.y = bodyY;
+  chassis.castShadow = true;
+  const axleGeo = new THREE.CylinderGeometry(0.025 * s, 0.025 * s, 0.17 * s, 8);
+  for (const z of [wheelZ, -wheelZ]) {
+    for (const x of [-wheelX * 0.6, wheelX * 0.6]) {
+      const strut = new THREE.Mesh(axleGeo, mats.secondary);
+      strut.position.set(x, wheelR + 0.07 * s, z);
+      bodyGroup.add(strut);
+    }
+  }
+  const cabY = bodyY + 0.15 * s;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.34 * s, 0.15 * s, 0.26 * s), glassMat);
+  cab.position.set(0, cabY, 0.01);
+  cab.castShadow = true;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.36 * s, 0.03 * s, 0.28 * s), mats.primary);
+  roof.position.set(0, cabY + 0.09 * s, 0.01);
+  bodyGroup.add(chassis, cab, roof);
+
+  // Windshield eyes
+  const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+  const eyeGeo = new THREE.SphereGeometry(0.042 * s, 12, 10);
+  const pupilGeo = new THREE.SphereGeometry(0.022 * s, 10, 8);
+  for (const x of [-0.075 * s, 0.075 * s]) {
+    const e = new THREE.Mesh(eyeGeo, eyeWhite);
+    e.position.set(x, cabY + 0.01, 0.14 * s + 0.01);
+    e.scale.z = 0.5;
+    const p = new THREE.Mesh(pupilGeo, mats.darkDetail);
+    p.position.set(x, cabY + 0.005, 0.16 * s + 0.01);
+    bodyGroup.add(e, p);
+  }
+
+  // Grin grille on the front bumper
+  const grin = new THREE.Mesh(new THREE.TorusGeometry(0.09 * s, 0.018 * s, 6, 14, Math.PI), eyeWhite);
+  grin.rotation.z = Math.PI;
+  grin.position.set(0, bodyY + 0.02 * s, 0.285 * s);
+  bodyGroup.add(grin);
+
+  const topY = cabY + 0.105 * s;
+
+  if (type === 'r') {
+    // Battlement roll cage
+    const merlonGeo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
+    for (const [x, z] of [[-0.13, -0.09], [0.13, -0.09], [-0.13, 0.11], [0.13, 0.11]]) {
+      const m = new THREE.Mesh(merlonGeo, mats.secondary);
+      m.position.set(x, topY + 0.04, z);
+      m.castShadow = true;
+      bodyGroup.add(m);
+    }
+  } else if (type === 'n') {
+    // Jump-ready: rear spoiler + twin exhaust stacks
+    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.1), mats.accent);
+    spoiler.position.set(0, topY + 0.05, -0.24);
+    const stackGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.2, 8);
+    const st1 = new THREE.Mesh(stackGeo, mats.secondary);
+    st1.position.set(-0.14, topY + 0.02, -0.16);
+    const st2 = new THREE.Mesh(stackGeo, mats.secondary);
+    st2.position.set(0.14, topY + 0.02, -0.16);
+    bodyGroup.add(spoiler, st1, st2);
+  } else if (type === 'b') {
+    // Antenna with a ball tip (bishop finial)
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), mats.secondary);
+    antenna.position.set(0, topY + 0.11, -0.02);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), mats.accent);
+    ball.position.set(0, topY + 0.24, -0.02);
+    bodyGroup.add(antenna, ball);
+  } else if (type === 'q') {
+    // Tiara of spikes
+    const spikeGeo = new THREE.ConeGeometry(0.035, 0.12, 8);
+    for (let i = 0; i < 5; i++) {
+      const sp = new THREE.Mesh(spikeGeo, mats.accent);
+      sp.position.set(-0.12 + i * 0.06, topY + 0.06 + (i === 2 ? 0.03 : 0), 0.02);
+      bodyGroup.add(sp);
+    }
+  } else if (type === 'k') {
+    // Crown + cross
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 14), mats.accent);
+    band.position.set(0, topY + 0.035, 0.01);
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.04), mats.accent);
+    crossV.position.set(0, topY + 0.15, 0.01);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.04), mats.accent);
+    crossH.position.set(0, topY + 0.17, 0.01);
+    bodyGroup.add(band, crossV, crossH);
+  } else {
+    // Pawn: little roof beacon
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mats.accent);
+    beacon.position.set(0, topY + 0.03, 0.01);
+    bodyGroup.add(beacon);
+  }
+
+  return root;
+}
+
 function createPawPatrolPiece(type: PieceType, mats: PieceMaterials): THREE.Group {
   const root = new THREE.Group();
   const bodyGroup = new THREE.Group();
@@ -1606,7 +1775,17 @@ function addRealisticSculptDetails(
   }
 
   // Weighted metallic pedestal collar for non-car collectibles
-  if (setId !== 'cars') {
+  if (setId === 'monster') {
+    // Raised monster truck: chrome bumper bar + glowing headlights at body height
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.045, 0.05), chromeMat);
+    bumper.position.set(0, 0.25, 0.3);
+    const hlGeo = new THREE.SphereGeometry(0.036, 10, 8);
+    const hlL = new THREE.Mesh(hlGeo, headlightMat);
+    hlL.position.set(-0.16, 0.34, 0.285);
+    const hlR = new THREE.Mesh(hlGeo, headlightMat);
+    hlR.position.set(0.16, 0.34, 0.285);
+    bodyGroup.add(bumper, hlL, hlR);
+  } else if (setId !== 'cars') {
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.02, 8, 28), goldMat);
     collar.rotation.x = Math.PI / 2;
     collar.position.y = 0.115;
@@ -1636,6 +1815,7 @@ function addRealisticSculptDetails(
     forest: { p: 0.56, r: 0.75, n: 0.68, b: 0.78, q: 0.90, k: 0.92 },
     mario: { p: 0.56, r: 0.82, n: 0.67, b: 0.78, q: 0.90, k: 0.84 },
     cars: { p: 0.43, r: 0.49, n: 0.53, b: 0.48, q: 0.47, k: 0.55 },
+    monster: { p: 0.49, r: 0.6, n: 0.6, b: 0.6, q: 0.6, k: 0.6 },
     pawpatrol: { p: 0.61, r: 0.82, n: 0.74, b: 0.77, q: 0.88, k: 0.90 },
     grinch: { p: 0.48, r: 0.65, n: 0.67, b: 0.76, q: 0.90, k: 0.98 },
     navidad: { p: 0.60, r: 0.78, n: 0.68, b: 0.76, q: 0.88, k: 0.96 },
@@ -1869,6 +2049,8 @@ export function build3DPiece(
     group = createMarioPiece(type, mats);
   } else if (setId === 'cars') {
     group = createCarsPiece(type, mats);
+  } else if (setId === 'monster') {
+    group = createMonsterPiece(type, mats);
   } else if (setId === 'pawpatrol') {
     group = createPawPatrolPiece(type, mats);
   } else if (setId === 'grinch') {

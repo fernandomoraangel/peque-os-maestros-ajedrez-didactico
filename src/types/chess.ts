@@ -6,6 +6,7 @@ export type PieceSetId =
   | 'forest'
   | 'mario'
   | 'cars'
+  | 'monster'
   | 'pawpatrol'
   | 'grinch'
   | 'navidad'

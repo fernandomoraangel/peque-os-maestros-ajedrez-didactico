@@ -410,6 +410,138 @@ export const ChessPieceSVG: React.FC<ChessPieceSVGProps> = ({
     );
   }
 
+  if (pieceSet === 'monster') {
+    const baseFill = isWhite ? '#F8FAFC' : '#1E293B';
+    const stroke = isWhite ? '#1E293B' : '#090D16';
+    const paint = isWhite
+      ? { p: '#FB923C', r: '#22C55E', n: '#06B6D4', b: '#A855F7', q: '#EC4899', k: '#EF4444' }[type]
+      : { p: '#9A3412', r: '#166534', n: '#155E75', b: '#581C87', q: '#9D174D', k: '#334155' }[type];
+    const trim = isWhite ? '#F8FAFC' : '#475569';
+    const flame = isWhite ? '#FACC15' : '#F97316';
+    const glass = '#E0F2FE';
+    const small = type === 'p';
+    const tireR = small ? 8.5 : 10.5;
+    const tireY = 56 - tireR;
+    const tireX = small ? [20, 44] : [17, 47];
+    const bodyY = small ? 31 : 27;
+
+    return (
+      <svg viewBox="0 0 64 64" className={`${className} drop-shadow-sm select-none`} aria-hidden="true">
+        <ellipse cx="32" cy="58" rx="22" ry="4" fill={baseFill} stroke={stroke} strokeWidth="2" />
+        <g transform={type === 'n' ? 'rotate(-9 32 44)' : undefined}>
+          {/* Suspension springs */}
+          {tireX.map((x) => (
+            <path
+              key={`s${x}`}
+              d={`M${x} ${tireY} L${x < 32 ? x + 3 : x - 3} ${bodyY + 12}`}
+              stroke="#94A3B8"
+              strokeWidth="2.6"
+              strokeDasharray="2 1.2"
+            />
+          ))}
+          {/* Big chunky tires with tread */}
+          {tireX.map((x) => (
+            <g key={`t${x}`}>
+              <circle cx={x} cy={tireY} r={tireR} fill="#111827" stroke={stroke} strokeWidth="1.6" />
+              <circle cx={x} cy={tireY} r={tireR - 1.8} fill="none" stroke="#4B5563" strokeWidth="2.4" strokeDasharray="2.2 2" />
+              <circle cx={x} cy={tireY} r={tireR * 0.38} fill={trim} stroke={stroke} strokeWidth="1.2" />
+            </g>
+          ))}
+          {/* Raised body */}
+          <rect x="9" y={bodyY} width="46" height="13" rx="4" fill={paint} stroke={stroke} strokeWidth="2.2" />
+          {/* Cab with windshield eyes */}
+          <path
+            d={`M18 ${bodyY} L22 ${bodyY - 11} L42 ${bodyY - 11} L46 ${bodyY} Z`}
+            fill={glass}
+            stroke={stroke}
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <circle cx="28" cy={bodyY - 5} r="3" fill="#FFFFFF" stroke={stroke} strokeWidth="1" />
+          <circle cx="36" cy={bodyY - 5} r="3" fill="#FFFFFF" stroke={stroke} strokeWidth="1" />
+          <circle cx="28.6" cy={bodyY - 4.6} r="1.5" fill="#0F172A" />
+          <circle cx="36.6" cy={bodyY - 4.6} r="1.5" fill="#0F172A" />
+          {/* Big friendly grin grille */}
+          <path d={`M24 ${bodyY + 5} Q32 ${bodyY + 11} 40 ${bodyY + 5}`} fill="#FFFFFF" stroke={stroke} strokeWidth="1.4" />
+          {/* Headlights */}
+          <circle cx="13" cy={bodyY + 5} r="2" fill="#FEF08A" stroke={stroke} strokeWidth="1" />
+          <circle cx="51" cy={bodyY + 5} r="2" fill="#FEF08A" stroke={stroke} strokeWidth="1" />
+
+          {type === 'p' && (
+            <g>
+              {/* Mini Monstruo: mud splashes */}
+              <circle cx="11" cy="52" r="1.6" fill="#92400E" />
+              <circle cx="54" cy="50" r="1.3" fill="#92400E" />
+              <circle cx="31" cy={bodyY - 14} r="2.2" fill={flame} stroke={stroke} strokeWidth="1" />
+            </g>
+          )}
+
+          {type === 'r' && (
+            <g>
+              {/* Muralla: battlement roll cage */}
+              <path
+                d={`M19 ${bodyY - 11} L19 ${bodyY - 18} L24 ${bodyY - 18} L24 ${bodyY - 15} L29.5 ${bodyY - 15} L29.5 ${bodyY - 18} L34.5 ${bodyY - 18} L34.5 ${bodyY - 15} L40 ${bodyY - 15} L40 ${bodyY - 18} L45 ${bodyY - 18} L45 ${bodyY - 11} Z`}
+                fill={trim}
+                stroke={stroke}
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </g>
+          )}
+
+          {type === 'n' && (
+            <g>
+              {/* Saltarín: speed lines and exhaust puffs */}
+              <path d="M2 26 L8 26 M1 31 L7 31 M3 36 L8 36" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" />
+              <circle cx="57" cy={bodyY - 2} r="2.4" fill="#CBD5E1" stroke={stroke} strokeWidth="1" />
+              <circle cx="60" cy={bodyY - 6} r="1.6" fill="#CBD5E1" stroke={stroke} strokeWidth="1" />
+              <path d={`M24 ${bodyY - 11} L32 ${bodyY - 19} L40 ${bodyY - 11}`} fill="none" stroke={flame} strokeWidth="2.6" strokeLinejoin="round" />
+            </g>
+          )}
+
+          {type === 'b' && (
+            <g>
+              {/* Trepador diagonal: slanted flame stripe + antenna */}
+              <path d={`M12 ${bodyY + 11} L22 ${bodyY + 2} L20 ${bodyY + 7} L28 ${bodyY + 3}`} fill="none" stroke={flame} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <line x1="32" y1={bodyY - 11} x2="32" y2={bodyY - 20} stroke={stroke} strokeWidth="1.8" />
+              <circle cx="32" cy={bodyY - 21} r="2.6" fill={flame} stroke={stroke} strokeWidth="1.2" />
+            </g>
+          )}
+
+          {type === 'q' && (
+            <g>
+              {/* Reina Turbo: tiara spoiler with star */}
+              <path
+                d={`M22 ${bodyY - 11} L24 ${bodyY - 19} L28 ${bodyY - 14} L32 ${bodyY - 21} L36 ${bodyY - 14} L40 ${bodyY - 19} L42 ${bodyY - 11} Z`}
+                fill={flame}
+                stroke={stroke}
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="32" cy={bodyY - 21} r="1.8" fill="#FFFFFF" stroke={stroke} strokeWidth="1" />
+            </g>
+          )}
+
+          {type === 'k' && (
+            <g>
+              {/* Rey Rugido: crown with cross + side flames */}
+              <path
+                d={`M23 ${bodyY - 11} L23 ${bodyY - 18} L27.5 ${bodyY - 15} L32 ${bodyY - 19} L36.5 ${bodyY - 15} L41 ${bodyY - 18} L41 ${bodyY - 11} Z`}
+                fill={flame}
+                stroke={stroke}
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+              <path d={`M32 ${bodyY - 19} L32 ${bodyY - 26} M28.5 ${bodyY - 23} L35.5 ${bodyY - 23}`} stroke={stroke} strokeWidth="2.4" strokeLinecap="round" />
+              <path d={`M11 ${bodyY + 10} Q15 ${bodyY + 2} 19 ${bodyY + 8} Q21 ${bodyY + 3} 23 ${bodyY + 9}`} fill="none" stroke={flame} strokeWidth="2" strokeLinecap="round" />
+              <path d={`M53 ${bodyY + 10} Q49 ${bodyY + 2} 45 ${bodyY + 8} Q43 ${bodyY + 3} 41 ${bodyY + 9}`} fill="none" stroke={flame} strokeWidth="2" strokeLinecap="round" />
+            </g>
+          )}
+        </g>
+      </svg>
+    );
+  }
+
   if (pieceSet === 'pawpatrol') {
     const baseFill = isWhite ? '#FFFDF7' : '#1E293B';
     const fur = isWhite ? '#FDE68A' : '#64748B';
