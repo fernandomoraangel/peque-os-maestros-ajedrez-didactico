@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff, Maximize, Minimize, Volume2, VolumeX } from 'lucide-react';
 import { AcademyView } from './components/AcademyView';
 import { NotationTrainerView } from './components/NotationTrainerView';
 import { PieceSetsView } from './components/PieceSetsView';
@@ -20,6 +20,10 @@ import {
 import { soundManager } from './utils/sound';
 
 const STORAGE_KEY = 'pequenos_maestros_chess_v1';
+
+const fullscreenSupported = () =>
+  typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && document.fullscreenEnabled;
+
 
 const DEFAULT_PROGRESS: UserProgress = {
   completedLessonIds: [],
@@ -63,14 +67,60 @@ export default function App() {
   const [navMenuVisible, setNavMenuVisible] = useState<boolean>(true);
   const [progress, setProgress] = useState<UserProgress>(loadProgress);
   const [badgeToast, setBadgeToast] = useState<string | null>(null);
-  // "Solo tablero": hides every menu so the board fills the screen
-  const [focusMode, setFocusMode] = useState<boolean>(false);
+  // Pantalla completa (default): hides every menu so the board fills the screen
+  // and, where the browser allows it, also enters real browser fullscreen.
+  const [focusMode, setFocusMode] = useState<boolean>(true);
   const isFocus = focusMode && section === 'play';
+  const autoFullscreenTried = useRef(false);
 
+  const enterFullscreen = () => {
+    setFocusMode(true);
+    if (fullscreenSupported() && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  };
+
+  const exitFullscreen = () => {
+    setFocusMode(false);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  // Leaving browser fullscreen (Esc / browser UI) also brings the menus back
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) setFocusMode(false);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  // Browsers only allow fullscreen after a user gesture: enter it on the first tap/key
+  useEffect(() => {
+    if (!focusMode || autoFullscreenTried.current || !fullscreenSupported()) return;
+    const onFirstGesture = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key === 'Escape') return;
+      autoFullscreenTried.current = true;
+      remove();
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    };
+    const remove = () => {
+      window.removeEventListener('pointerdown', onFirstGesture, true);
+      window.removeEventListener('keydown', onFirstGesture, true);
+    };
+    window.addEventListener('pointerdown', onFirstGesture, true);
+    window.addEventListener('keydown', onFirstGesture, true);
+    return remove;
+  }, [focusMode]);
+
+  // Without browser fullscreen (e.g. iPhone), Esc still leaves board-only mode
   useEffect(() => {
     if (!isFocus) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFocusMode(false);
+      if (e.key === 'Escape' && !document.fullscreenElement) setFocusMode(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -246,12 +296,12 @@ export default function App() {
         {isFocus && (
           <button
             type="button"
-            onClick={() => setFocusMode(false)}
-            title="Salir del modo solo tablero (Esc)"
+            onClick={exitFullscreen}
+            title="Salir de pantalla completa (Esc)"
             className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg hover:bg-slate-800 cursor-pointer"
           >
-            <Minimize2 className="w-4 h-4" />
-            Mostrar menús
+            <Minimize className="w-4 h-4" />
+            Salir de pantalla completa
           </button>
         )}
         {!isFocus && (
@@ -259,11 +309,11 @@ export default function App() {
           {section === 'play' && (
             <button
               type="button"
-              onClick={() => setFocusMode(true)}
+              onClick={enterFullscreen}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
             >
-              <Maximize2 className="w-3.5 h-3.5 text-emerald-700" />
-              Solo tablero
+              <Maximize className="w-3.5 h-3.5 text-emerald-700" />
+              Pantalla completa
             </button>
           )}
           <button
