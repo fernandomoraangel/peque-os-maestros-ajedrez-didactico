@@ -1,7 +1,28 @@
-// Gentle procedural Web Audio synthesizer for wooden chess taps and cheerful chimes
+// Discreet sound effects (generated with ElevenLabs, stored in public/sounds/).
+// Falls back to the gentle procedural Web Audio synth if a sample cannot be loaded.
+
+type SfxName = 'move' | 'capture' | 'star' | 'check' | 'celebration' | 'try-again';
+
+/** Master level: keep everything soft and in the background. */
+const MASTER_VOLUME = 0.35;
+
+/** Per-effect balance on top of the master level (files are peak-normalized to -6 dB). */
+const SFX_VOLUME: Record<SfxName, number> = {
+  move: 0.9,
+  capture: 0.85,
+  star: 0.6,
+  check: 0.7,
+  celebration: 0.75,
+  'try-again': 0.6,
+};
+
+const SFX_NAMES = Object.keys(SFX_VOLUME) as SfxName[];
 
 class SoundManager {
   private ctx: AudioContext | null = null;
+  private buffers = new Map<SfxName, AudioBuffer>();
+  private failed = new Set<SfxName>();
+  private loading: Promise<void> | null = null;
   public enabled = true;
 
   private getContext(): AudioContext | null {
@@ -15,10 +36,81 @@ class SoundManager {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.ctx) this.preload(this.ctx);
     return this.ctx;
   }
 
+  /** Fetch and decode every sample once (first sound triggers it; it is a user gesture). */
+  private preload(ctx: AudioContext): void {
+    if (this.loading) return;
+    this.loading = Promise.all(
+      SFX_NAMES.map(async (name) => {
+        try {
+          const res = await fetch(`/sounds/${name}.mp3`);
+          if (!res.ok) throw new Error(String(res.status));
+          const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+          this.buffers.set(name, buf);
+        } catch {
+          this.failed.add(name);
+        }
+      })
+    ).then(() => undefined);
+  }
+
+  /**
+   * Play a sample, or the synth fallback if it failed to load. While samples are
+   * still loading, it plays as soon as they are ready (only if that is quick).
+   */
+  private playSample(name: SfxName, synthFallback: () => void): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const play = (buf: AudioBuffer) => {
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = MASTER_VOLUME * SFX_VOLUME[name];
+      src.buffer = buf;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+    };
+    const buf = this.buffers.get(name);
+    if (buf) return play(buf);
+    if (this.failed.has(name) || !this.loading) return synthFallback();
+    const requestedAt = performance.now();
+    this.loading.then(() => {
+      const ready = this.buffers.get(name);
+      if (ready && performance.now() - requestedAt < 400) play(ready);
+      else synthFallback();
+    });
+  }
+
   public playMove(): void {
+    this.playSample('move', () => this.synthMove());
+  }
+
+  public playCapture(): void {
+    this.playSample('capture', () => this.synthCapture());
+  }
+
+  public playStar(): void {
+    this.playSample('star', () => this.synthStar());
+  }
+
+  public playCheck(): void {
+    this.playSample('check', () => this.synthCheck());
+  }
+
+  public playCelebration(): void {
+    this.playSample('celebration', () => this.synthCelebration());
+  }
+
+  public playGentleTryAgain(): void {
+    this.playSample('try-again', () => this.synthTryAgain());
+  }
+
+  // ---- Procedural fallbacks -------------------------------------------------
+
+  private synthMove(): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -35,7 +127,7 @@ class SoundManager {
     osc.stop(now + 0.09);
   }
 
-  public playCapture(): void {
+  private synthCapture(): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -52,7 +144,7 @@ class SoundManager {
     osc.stop(now + 0.13);
   }
 
-  public playStar(): void {
+  private synthStar(): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const notes = [523.25, 659.25, 783.99];
@@ -71,7 +163,7 @@ class SoundManager {
     });
   }
 
-  public playCheck(): void {
+  private synthCheck(): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -88,7 +180,7 @@ class SoundManager {
     osc.stop(now + 0.25);
   }
 
-  public playCelebration(): void {
+  private synthCelebration(): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const notes = [523.25, 659.25, 783.99, 1046.5];
@@ -107,7 +199,7 @@ class SoundManager {
     });
   }
 
-  public playGentleTryAgain(): void {
+  private synthTryAgain(): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
