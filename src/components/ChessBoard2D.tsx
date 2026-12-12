@@ -18,6 +18,8 @@ export interface ChessBoard2DProps {
   orientation: PieceColor;
   showCoordinates: boolean;
   onSquareClick: (square: string) => void;
+  /** Tailwind width classes (defaults to a 560px cap). */
+  sizeClassName?: string;
 }
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -37,6 +39,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   orientation,
   showCoordinates,
   onSquareClick,
+  sizeClassName = 'w-full max-w-[560px]',
 }) => {
   const theme = BOARD_THEMES[boardTheme];
   const files = orientation === 'w' ? FILES : [...FILES].reverse();
@@ -44,7 +47,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
 
   return (
     <div
-      className="w-full max-w-[560px] mx-auto aspect-square rounded-2xl p-2.5 sm:p-3.5 shadow-sm border border-slate-200"
+      className={`${sizeClassName} mx-auto aspect-square rounded-2xl p-2.5 sm:p-3.5 shadow-sm border border-slate-200`}
       style={{ backgroundColor: theme.frame }}
     >
       <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden border border-black/15">

@@ -56,11 +56,8 @@ export const AIAdvice: React.FC<AIAdviceProps> = ({ position, moveHistory, level
         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold">Error al obtener consejo:</p>
+            <p className="font-semibold">No pude obtener el consejo:</p>
             <p className="mt-1">{error}</p>
-            <p className="mt-2 text-xs text-red-600">
-              💡 Asegúrate de haber configurado tu API key de OpenRouter en .env.local
-            </p>
           </div>
         </div>
       )}

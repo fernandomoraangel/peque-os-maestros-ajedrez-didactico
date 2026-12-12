@@ -37,8 +37,8 @@ An educational chess application for teaching children chess concepts, tactics, 
    - Get a free API key at [https://openrouter.ai/keys](https://openrouter.ai/keys)
    - Edit `.env.local` and add your key:
      ```env
-     VITE_OPENROUTER_API_KEY=sk-or-v1-YOUR_KEY_HERE
-     VITE_OPENROUTER_MODEL=google/gemini-2.0-flash-lite-preview-02-05
+     OPENROUTER_API_KEY=sk-or-v1-YOUR_KEY_HERE
+     OPENROUTER_MODEL=google/gemma-4-31b-it:free
      ```
 
 5. Run the development server:
@@ -57,28 +57,24 @@ An educational chess application for teaching children chess concepts, tactics, 
 
 ## AI Integration
 
-This project uses **OpenRouter** for AI features, which offers:
+The "💡 Consejo de IA" button calls `/api/advice` (`api/advice.ts`), a server-side
+function that proxies a free **OpenRouter** model. The key (`OPENROUTER_API_KEY`) stays
+on the server and is never shipped to the browser. Default model:
+`google/gemma-4-31b-it:free`, with automatic fallback to `openrouter/free`.
 
-✅ **Free Models Available:**
-- Google Gemini 2.0 Flash Lite (Recommended)
-- Meta Llama 2 7B
-- Mistral 7B Instruct
+See [OPENROUTER_SETUP.md](OPENROUTER_SETUP.md) for local and Vercel setup.
 
-The AI utility at `src/utils/openrouter.ts` provides:
-- Chess move suggestions
-- Position analysis
-- Puzzle explanations
+## Play view controls
 
-**Example Usage:**
-```typescript
-import { getChessSuggestion } from './utils/openrouter';
+- **Fijar vista** (3D, top-right): freezes the camera so dragging no longer rotates the board; tapping pieces still works.
+- **Rincón del Entrenador**: hidden by default; toggle it above the right column (it opens automatically when you ask for a hint).
+- **Piezas capturadas**: show/hide the captured-pieces window.
+- **Solo tablero**: hides every menu so the board fills the screen. Exit with "Mostrar menús" or `Esc`.
 
-const suggestion = await getChessSuggestion(
-  'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-  'e2e4 e7e5',
-  'beginner'
-);
-```
+## Deploy
+
+Deployed on Vercel (`vercel.json` pins npm with `--legacy-peer-deps`).
+Set `OPENROUTER_API_KEY` in the Vercel project environment variables to enable the AI coach.
 
 ## Project Structure
 

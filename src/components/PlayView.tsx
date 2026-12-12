@@ -6,6 +6,7 @@ import {
   Handshake,
   Heart,
   Lightbulb,
+  Package,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -61,6 +62,12 @@ interface PlayViewProps {
   onRecordHandshake: () => void;
   onGameFinished: () => void;
   onGoToNotation: () => void;
+  /** "Solo tablero": hide every panel so the board fills the screen. */
+  focusMode: boolean;
+  showCoach: boolean;
+  onToggleCoach: (val: boolean) => void;
+  showCaptured: boolean;
+  onToggleCaptured: (val: boolean) => void;
 }
 
 const BOT_PROFILES: Record<BotLevel, { name: string; subtitle: string }> = {
@@ -87,6 +94,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
   onRecordHandshake,
   onGameFinished,
   onGoToNotation,
+  focusMode,
+  showCoach,
+  onToggleCoach,
+  showCaptured,
+  onToggleCaptured,
 }) => {
   const chessRef = useRef<Chess>(new Chess());
   const botTimerRef = useRef<number | null>(null);
@@ -382,6 +394,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
           ? `Pista (${hint.spanishSan}): ${hint.reason}`
           : `Pista amiga: ${hint.reason}`
       );
+      // The hint text lives in the coach corner: open it so the explanation is visible
+      if (!showCoach) onToggleCoach(true);
       soundManager.playStar();
     }
   };
@@ -406,9 +420,46 @@ export const PlayView: React.FC<PlayViewProps> = ({
     return pairs;
   }, [moveHistory]);
 
+  const capturedPanel = (
+    <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5">
+      <div className="text-xs font-bold text-slate-700">Piezas que descansan fuera del tablero</div>
+      <div className="grid grid-cols-2 gap-3 text-xs">
+        <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 min-h-[48px]">
+          <div className="text-[11px] text-slate-500 mb-1">Equipo Blanco</div>
+          <div className="flex flex-wrap gap-1">
+            {capturedPieces.byWhite.length === 0 ? (
+              <span className="text-slate-400">Ninguna aún</span>
+            ) : (
+              capturedPieces.byWhite.map((pt, i) => (
+                <div key={i} className="w-6 h-6">
+                  <ChessPieceSVG type={pt} color="b" pieceSet={pieceSet} pieceStyle={pieceStyle} />
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+        <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 min-h-[48px]">
+          <div className="text-[11px] text-slate-500 mb-1">Equipo Negro</div>
+          <div className="flex flex-wrap gap-1">
+            {capturedPieces.byBlack.length === 0 ? (
+              <span className="text-slate-400">Ninguna aún</span>
+            ) : (
+              capturedPieces.byBlack.map((pt, i) => (
+                <div key={i} className="w-6 h-6">
+                  <ChessPieceSVG type={pt} color="w" pieceSet={pieceSet} pieceStyle={pieceStyle} />
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="space-y-5">
+    <div className={focusMode ? '' : 'space-y-5'}>
       {/* Workspace Setup Bar */}
+      {!focusMode && (
       <div className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         {/* Opponent Switcher */}
         <div className="flex flex-wrap items-center gap-2">
@@ -535,12 +586,18 @@ export const PlayView: React.FC<PlayViewProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* Main Arena Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div
+        className={
+          focusMode ? 'w-full' : 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start'
+        }
+      >
         {/* Left/Center Board Column */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className={focusMode ? 'w-full' : 'lg:col-span-7 space-y-3'}>
           {/* Turn Banner */}
+          {!focusMode && (
           <div className="flex items-center justify-between gap-3 px-1">
             <div className="flex items-center gap-2.5">
               <span
@@ -567,12 +624,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
               ¡Buena partida!
             </button>
           </div>
+          )}
 
-          <PieceIdentityCloud
-            piece={cloudPiece}
-            pieceSet={pieceSet}
-            onDismiss={() => setCloudPiece(null)}
-          />
+          {!focusMode && (
+            <PieceIdentityCloud
+              piece={cloudPiece}
+              pieceSet={pieceSet}
+              onDismiss={() => setCloudPiece(null)}
+            />
+          )}
 
           {viewMode === '2d' ? (
             <ChessBoard2D
@@ -588,6 +648,9 @@ export const PlayView: React.FC<PlayViewProps> = ({
               orientation={orientation}
               showCoordinates={showCoordinates}
               onSquareClick={handleSquareClick}
+              sizeClassName={
+                focusMode ? 'w-full max-w-[calc(100dvh-1rem)]' : undefined
+              }
             />
           ) : (
             <ChessBoard3D
@@ -603,10 +666,28 @@ export const PlayView: React.FC<PlayViewProps> = ({
               orientation={orientation}
               showCoordinates={showCoordinates}
               onSquareClick={handleSquareClick}
+              heightClassName={focusMode ? 'h-[calc(100dvh-1rem)]' : undefined}
             />
           )}
 
+          {/* Floating captured-pieces window while in "solo tablero" */}
+          {focusMode && (
+            <div className="fixed bottom-4 left-4 z-40 flex flex-col items-start gap-2 max-w-[calc(100vw-12rem)]">
+              {showCaptured && <div className="w-72 max-w-full shadow-lg rounded-2xl">{capturedPanel}</div>}
+              <button
+                type="button"
+                onClick={() => onToggleCaptured(!showCaptured)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg hover:bg-slate-800 cursor-pointer"
+              >
+                <Package className="w-4 h-4" />
+                {showCaptured ? 'Ocultar capturadas' : 'Piezas capturadas'}
+              </button>
+            </div>
+          )}
+
           {/* Action Toolbar Below Board */}
+          {!focusMode && (
+          <>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -687,11 +768,45 @@ export const PlayView: React.FC<PlayViewProps> = ({
               Elegir sílabas y vocabulario (Papás)
             </button>
           </div>
+          </>
+          )}
         </div>
 
         {/* Right Companion & Notation Column */}
+        {!focusMode && (
         <div className="lg:col-span-5 space-y-4">
+          {/* Panel visibility toggles */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleCoach(!showCoach)}
+              aria-pressed={showCoach}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                showCoach
+                  ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Heart className="w-3.5 h-3.5 text-rose-500" />
+              {showCoach ? 'Ocultar entrenador' : 'Rincón del Entrenador'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleCaptured(!showCaptured)}
+              aria-pressed={showCaptured}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                showCaptured
+                  ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Package className="w-3.5 h-3.5 text-slate-600" />
+              {showCaptured ? 'Ocultar capturadas' : 'Piezas capturadas'}
+            </button>
+          </div>
+
           {/* Coach & Motivation Box */}
+          {showCoach && (
           <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
             <div className="flex items-center justify-between text-xs font-medium text-slate-500">
               <span className="inline-flex items-center gap-1.5 text-emerald-800 font-semibold">
@@ -704,14 +819,16 @@ export const PlayView: React.FC<PlayViewProps> = ({
               {coachMessage}
             </p>
 
-            {/* AI Advice from OpenRouter */}
-            <div className="pt-2 border-t border-slate-100 mt-4">
-              <AIAdvice
-                position={fen}
-                moveHistory={moveHistory.map(m => m.san).join(' ')}
-                level={botLevel === 1 ? 'beginner' : botLevel === 2 ? 'intermediate' : 'advanced'}
-              />
-            </div>
+          </div>
+          )}
+
+          {/* AI Advice (server-side OpenRouter proxy) */}
+          <div className="rounded-2xl bg-white border border-slate-200 p-4">
+            <AIAdvice
+              position={fen}
+              moveHistory={moveHistory.map((m) => m.san).join(' ')}
+              level={botLevel === 1 ? 'beginner' : botLevel === 2 ? 'intermediate' : 'advanced'}
+            />
           </div>
 
           {/* Progressive Algebraic Notation Invitation after playing a bit */}
@@ -744,39 +861,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
           )}
 
           {/* Captured Pieces */}
-          <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5">
-            <div className="text-xs font-bold text-slate-700">Piezas que descansan fuera del tablero</div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 min-h-[48px]">
-                <div className="text-[11px] text-slate-500 mb-1">Equipo Blanco</div>
-                <div className="flex flex-wrap gap-1">
-                  {capturedPieces.byWhite.length === 0 ? (
-                    <span className="text-slate-400">Ninguna aún</span>
-                  ) : (
-                    capturedPieces.byWhite.map((pt, i) => (
-                      <div key={i} className="w-6 h-6">
-                        <ChessPieceSVG type={pt} color="b" pieceSet={pieceSet} pieceStyle={pieceStyle} />
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 min-h-[48px]">
-                <div className="text-[11px] text-slate-500 mb-1">Equipo Negro</div>
-                <div className="flex flex-wrap gap-1">
-                  {capturedPieces.byBlack.length === 0 ? (
-                    <span className="text-slate-400">Ninguna aún</span>
-                  ) : (
-                    capturedPieces.byBlack.map((pt, i) => (
-                      <div key={i} className="w-6 h-6">
-                        <ChessPieceSVG type={pt} color="w" pieceSet={pieceSet} pieceStyle={pieceStyle} />
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          {showCaptured && capturedPanel}
 
           {/* Live Move Log (Friendly Prose + Progressive Algebraic Notation) */}
           <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
@@ -836,6 +921,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             )}
           </div>
         </div>
+        )}
       </div>
 
       {/* Pawn Promotion Picker Modal */}

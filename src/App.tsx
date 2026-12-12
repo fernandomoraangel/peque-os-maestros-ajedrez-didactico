@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, Volume2, VolumeX } from 'lucide-react';
+import { Eye, EyeOff, Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 import { AcademyView } from './components/AcademyView';
 import { NotationTrainerView } from './components/NotationTrainerView';
 import { PieceSetsView } from './components/PieceSetsView';
@@ -35,6 +35,8 @@ const DEFAULT_PROGRESS: UserProgress = {
   showAlgebraicHints: false,
   soundEnabled: true,
   undoChallengeConfig: DEFAULT_UNDO_CHALLENGE_CONFIG,
+  showCoach: false,
+  showCaptured: true,
 };
 
 function loadProgress(): UserProgress {
@@ -61,6 +63,18 @@ export default function App() {
   const [navMenuVisible, setNavMenuVisible] = useState<boolean>(true);
   const [progress, setProgress] = useState<UserProgress>(loadProgress);
   const [badgeToast, setBadgeToast] = useState<string | null>(null);
+  // "Solo tablero": hides every menu so the board fills the screen
+  const [focusMode, setFocusMode] = useState<boolean>(false);
+  const isFocus = focusMode && section === 'play';
+
+  useEffect(() => {
+    if (!isFocus) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFocusMode(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFocus]);
 
   useEffect(() => {
     soundManager.enabled = progress.soundEnabled;
@@ -138,7 +152,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F4EE] text-slate-900">
       {/* 3-Zone Top Bar Contract (hideable views menu) */}
-      {navMenuVisible && (
+      {navMenuVisible && !isFocus && (
         <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Title */}
@@ -222,8 +236,36 @@ export default function App() {
       )}
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6">
-        <div className="flex justify-end mb-3">
+      <main
+        className={
+          isFocus
+            ? 'flex-1 w-full p-2'
+            : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6'
+        }
+      >
+        {isFocus && (
+          <button
+            type="button"
+            onClick={() => setFocusMode(false)}
+            title="Salir del modo solo tablero (Esc)"
+            className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg hover:bg-slate-800 cursor-pointer"
+          >
+            <Minimize2 className="w-4 h-4" />
+            Mostrar menús
+          </button>
+        )}
+        {!isFocus && (
+        <div className="flex justify-end gap-2 mb-3">
+          {section === 'play' && (
+            <button
+              type="button"
+              onClick={() => setFocusMode(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
+            >
+              <Maximize2 className="w-3.5 h-3.5 text-emerald-700" />
+              Solo tablero
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setNavMenuVisible((v) => !v)}
@@ -242,6 +284,7 @@ export default function App() {
             )}
           </button>
         </div>
+        )}
         {section === 'play' && (
           <PlayView
             pieceSet={progress.selectedPieceSet}
@@ -269,6 +312,11 @@ export default function App() {
             onRecordHandshake={handleRecordHandshake}
             onGameFinished={handleGameFinished}
             onGoToNotation={() => setSection('notation')}
+            focusMode={isFocus}
+            showCoach={progress.showCoach}
+            onToggleCoach={(val) => setProgress((p) => ({ ...p, showCoach: val }))}
+            showCaptured={progress.showCaptured}
+            onToggleCaptured={(val) => setProgress((p) => ({ ...p, showCaptured: val }))}
           />
         )}
 
@@ -320,6 +368,7 @@ export default function App() {
       </main>
 
       {/* Quiet Editorial Footer with Progress Summary & Sound Control */}
+      {!isFocus && (
       <footer className="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 mt-auto">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
           <div className="flex flex-wrap items-center gap-2">
@@ -353,6 +402,7 @@ export default function App() {
           </button>
         </div>
       </footer>
+      )}
     </div>
   );
 }

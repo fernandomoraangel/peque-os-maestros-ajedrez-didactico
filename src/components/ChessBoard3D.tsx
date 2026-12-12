@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Lock, LockOpen } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -24,7 +25,11 @@ export interface ChessBoard3DProps {
   orientation: PieceColor;
   showCoordinates: boolean;
   onSquareClick: (square: string) => void;
+  /** Tailwind height classes for the viewport (defaults to the fixed responsive heights). */
+  heightClassName?: string;
 }
+
+const LOCK_STORAGE_KEY = 'pequenos_maestros_3d_locked';
 
 interface WalkingTransition {
   group: THREE.Group;
@@ -140,8 +145,16 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = ({
   orientation,
   showCoordinates,
   onSquareClick,
+  heightClassName = 'h-[480px] sm:h-[540px] lg:h-[580px]',
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [locked, setLocked] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LOCK_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const onSquareClickRef = useRef(onSquareClick);
   onSquareClickRef.current = onSquareClick;
 
@@ -554,6 +567,17 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = ({
     };
   }, []);
 
+  // Freeze / unfreeze the camera (tap-to-move keeps working: it uses its own pointer handlers)
+  useEffect(() => {
+    const ctx = sceneRefs.current;
+    if (ctx) ctx.controls.enabled = !locked;
+    try {
+      localStorage.setItem(LOCK_STORAGE_KEY, locked ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, [locked]);
+
   // Update board theme colors & frame texture
   useEffect(() => {
     const ctx = sceneRefs.current;
@@ -782,15 +806,38 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = ({
   }, [selectedSquare, legalTargets, lastMove, hintMove, targetStars, checkSquare, boardMap]);
 
   return (
-    <div className="relative w-full h-[480px] sm:h-[540px] lg:h-[580px] rounded-2xl overflow-hidden border border-slate-200 bg-[#F4F0E8] shadow-sm">
-      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+    <div className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden border border-slate-200 bg-[#F4F0E8] shadow-sm`}>
+      <div
+        ref={containerRef}
+        className={`w-full h-full ${locked ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
+      />
 
       {/* Top-left lightweight instruction & walking cue (no backdrop-blur over WebGL) */}
       <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2">
         <div className="rounded-lg bg-white/95 border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
-          {walkingStatus ? walkingStatus : 'Arrastra para girar · Toca una pieza para caminar'}
+          {walkingStatus
+            ? walkingStatus
+            : locked
+              ? 'Vista fija · Toca una pieza para caminar'
+              : 'Arrastra para girar · Toca una pieza para caminar'}
         </div>
       </div>
+
+      {/* Top-right camera lock toggle */}
+      <button
+        type="button"
+        onClick={() => setLocked((v) => !v)}
+        aria-pressed={locked}
+        title={locked ? 'Permitir girar la cámara' : 'Dejar la vista quieta'}
+        className={`absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-sm transition-colors cursor-pointer ${
+          locked
+            ? 'bg-emerald-700 border-emerald-700 text-white hover:bg-emerald-800'
+            : 'bg-white/95 border-slate-200 text-slate-700 hover:bg-slate-50'
+        }`}
+      >
+        {locked ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}
+        {locked ? 'Vista fija' : 'Fijar vista'}
+      </button>
 
       {/* Collapsible Bottom Control Dock (Zero Viewport Occlusion) */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 z-10 max-w-[94%]">

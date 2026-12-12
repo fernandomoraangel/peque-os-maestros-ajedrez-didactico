@@ -127,4 +127,8 @@ export interface UserProgress {
   showAlgebraicHints: boolean;
   soundEnabled: boolean;
   undoChallengeConfig?: UndoChallengeConfig;
+  /** Rincón del Entrenador visible (hidden by default). */
+  showCoach: boolean;
+  /** Captured-pieces window visible. */
+  showCaptured: boolean;
 }
